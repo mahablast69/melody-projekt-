@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Melody Generator</title>
+<script src="https://unpkg.com/tone"></script>
+
+<style>
+body{
+background:linear-gradient(135deg,#0f0f0f,#1c1c1c);
+color:white;
+font-family:Arial;
+text-align:center;
+padding-top:80px;
+}
+
+h1{
+font-size:40px;
+letter-spacing:2px;
+}
+
+button{
+padding:14px 28px;
+font-size:18px;
+margin:10px;
+border-radius:10px;
+border:none;
+cursor:pointer;
+}
+
+.start{background:#00c853;color:white;}
+.stop{background:#ff5252;color:white;}
+.new{background:#2979ff;color:white;}
+
+.panel{
+margin-top:30px;
+font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>mehmet's melody Generator</h1>
+
+<button class="start" onclick="start()">Start</button>
+<button class="stop" onclick="stop()">Stop</button>
+<button class="new" onclick="randomize()">New Melody Style</button>
+
+<div class="panel">
+<p id="scale"></p>
+<p id="sound"></p>
+</div>
+
+<script>
+
+let synth
+let bass808
+let loop
+let bassLoop
+
+const synthTypes = ["sine","triangle","square","sawtooth"]
+
+const scales = {
+Cminor:["C4","D#4","F4","G4","A#4","C5"],
+Aminor:["A3","C4","D4","E4","G4","A4"],
+Dminor:["D4","F4","G4","A4","C5","D5"],
+Fmajor:["F4","G4","A4","C5","D5","F5"]
+}
+
+let currentScale = scales.Cminor
+let currentSynth = "triangle"
+
+function createSynth(){
+
+synth = new Tone.Synth({
+oscillator:{type:currentSynth},
+envelope:{
+attack:0.01,
+decay:0.2,
+sustain:0.3,
+release:1
+}
+}).toDestination()
+
+bass808 = new Tone.MembraneSynth({
+pitchDecay:0.05,
+octaves:8,
+oscillator:{type:"sine"},
+envelope:{
+attack:0.001,
+decay:0.5,
+sustain:0
+}
+}).toDestination()
+
+}
+
+createSynth()
+
+function randomNote(){
+return currentScale[Math.floor(Math.random()*currentScale.length)]
+}
+
+function randomDuration(){
+const durations=["8n","16n","4n"]
+return durations[Math.floor(Math.random()*durations.length)]
+}
+
+function randomBass(){
+const bassNotes=["C2","D2","F2","G1","A1"]
+return bassNotes[Math.floor(Math.random()*bassNotes.length)]
+}
+
+function start(){
+
+Tone.start()
+
+if(loop) return
+
+loop = new Tone.Loop((time)=>{
+
+const note=randomNote()
+const dur=randomDuration()
+
+synth.triggerAttackRelease(note,dur,time)
+
+},"8n")
+
+bassLoop = new Tone.Loop((time)=>{
+
+const note=randomBass()
+
+bass808.triggerAttackRelease(note,"8n",time)
+
+},"2n")
+
+loop.start(0)
+bassLoop.start(0)
+
+Tone.Transport.start()
+
+}
+
+function stop(){
+
+if(loop){
+loop.stop()
+loop.dispose()
+loop=null
+}
+
+if(bassLoop){
+bassLoop.stop()
+bassLoop.dispose()
+bassLoop=null
+}
+
+Tone.Transport.stop()
+
+}
+
+function randomize(){
+
+const scaleKeys=Object.keys(scales)
+const randScale=scaleKeys[Math.floor(Math.random()*scaleKeys.length)]
+
+currentScale=scales[randScale]
+
+currentSynth=synthTypes[Math.floor(Math.random()*synthTypes.length)]
+
+synth.dispose()
+bass808.dispose()
+
+createSynth()
+
+document.getElementById("scale").innerText="Scale: "+randScale
+document.getElementById("sound").innerText="Synth Type: "+currentSynth
+}
+
+randomize()
+
+</script>
+
+</body>
+</html>
